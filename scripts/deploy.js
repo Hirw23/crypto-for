@@ -1,35 +1,36 @@
-const { ethers } = require("hardhat");
+const hre = require("hardhat");
 
 async function main() {
-  const [deployer] = await ethers.getSigners();
-  console.log("Deploying contracts with account:", deployer.address);
 
-  // 1️⃣ Deploy ALUAssetRegistry
-  const ALUAssetRegistry = await ethers.getContractFactory("ALUAssetRegistry");
-  const registry = await ALUAssetRegistry.deploy();
-  await registry.deployed();
-  console.log("ALUAssetRegistry deployed to:", registry.address);
+  const [deployer] = await hre.ethers.getSigners();
 
-  // Replace with actual SHA-256 hash of the ALU logo
-  const logoHash = "0xYOUR_SHA256_HASH_HERE";
+  console.log("Deploying contracts with:", deployer.address);
 
-  const tx1 = await registry.registerAsset("ALU Logo", "png", logoHash);
-  await tx1.wait();
-  console.log("ALU Logo registered successfully as NFT");
+  const Registry = await hre.ethers.getContractFactory("ALUAssetRegistry");
+  const registry = await Registry.deploy();
+  await registry.waitForDeployment();
 
-  // 2️⃣ Deploy ALULogoToken
-  const ALULogoToken = await ethers.getContractFactory("ALULogoToken");
-  const logoToken = await ALULogoToken.deploy(deployer.address); // Full supply to deployer
-  await logoToken.deployed();
-  console.log("ALULogoToken deployed to:", logoToken.address);
+  console.log("Registry deployed to:", await registry.getAddress());
 
-  const totalSupply = await logoToken.totalSupply();
-  console.log("Total ALUT supply minted to deployer:", ethers.utils.formatUnits(totalSupply, 18));
+  const logoHash = "0xYOUR_REAL_HASH_HERE";
+
+  const tx = await registry.registerAsset(
+    "ALU Logo",
+    "png",
+    logoHash
+  );
+  await tx.wait();
+
+  console.log("ALU Logo Registered");
+
+  const Token = await hre.ethers.getContractFactory("ALULogoToken");
+  const token = await Token.deploy(deployer.address);
+  await token.waitForDeployment();
+
+  console.log("ALU Logo Token deployed to:", await token.getAddress());
 }
 
-main()
-  .then(() => process.exit(0))
-  .catch((error) => {
-    console.error(error);
-    process.exit(1);
-  });
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

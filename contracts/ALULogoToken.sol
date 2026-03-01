@@ -5,27 +5,30 @@ import "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 import "@openzeppelin/contracts/access/Ownable.sol";
 
 contract ALULogoToken is ERC20, Ownable {
-    uint256 public constant TOTAL_SUPPLY = 1_000_000 * 10 ** 18; // 1,000,000 tokens with 18 decimals
 
-    constructor(address logoOwner) ERC20("ALU Logo Token", "ALUT") {
-        require(logoOwner != address(0), "Invalid owner address");
-        _mint(logoOwner, TOTAL_SUPPLY);
+    uint256 public constant TOTAL_SUPPLY = 1_000_000 * 10 ** 18;
+
+    constructor(address initialOwner)
+        ERC20("ALU Logo Token", "ALUT")
+        Ownable(initialOwner)
+    {
+        _mint(initialOwner, TOTAL_SUPPLY);
     }
 
-    /**
-     * @dev Distribute ownership shares to a recipient
-     */
-    function distributeShares(address recipient, uint256 amount) external onlyOwner {
-        require(amount > 0, "Amount must be greater than zero");
-        require(balanceOf(msg.sender) >= amount, "Not enough tokens to distribute");
-        _transfer(msg.sender, recipient, amount);
+    function distributeShares(address recipient, uint256 amount)
+        public
+        onlyOwner
+    {
+        require(amount > 0, "Amount must be greater than zero.");
+        _transfer(owner(), recipient, amount);
     }
 
-    /**
-     * @dev Returns ownership percentage as a whole number
-     */
-    function ownershipPercentage(address wallet) external view returns (uint256) {
-        uint256 balance = balanceOf(wallet);
+    function ownershipPercentage(address account)
+        public
+        view
+        returns (uint256)
+    {
+        uint256 balance = balanceOf(account);
         return (balance * 100) / TOTAL_SUPPLY;
     }
 }

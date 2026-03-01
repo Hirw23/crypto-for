@@ -1,85 +1,85 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
-// Import OpenZeppelin ERC-721 implementation
 import "@openzeppelin/contracts/token/ERC721/ERC721.sol";
-import "@openzeppelin/contracts/access/Ownable.sol";
 
-contract ALUAssetRegistry is ERC721, Ownable {
-    uint256 private _tokenIdCounter;
+contract ALUAssetRegistry is ERC721 {
 
-    // Event emitted when a new asset is registered
-    event AssetRegistered(uint256 indexed tokenId, string assetName, address indexed registrant);
+    uint256 private _tokenIds;
 
-    // Struct to hold asset metadata
     struct AssetMetadata {
         string assetName;
         string fileType;
         bytes32 contentHash;
-        address registrant;
+        address registeredBy;
         uint256 timestamp;
     }
 
-    // Mapping from token ID to metadata
-    mapping(uint256 => AssetMetadata) private _assetMetadata;
+    // tokenId => metadata
+    mapping(uint256 => AssetMetadata) private assets;
 
-    // Mapping to track if a content hash has already been registered
-    mapping(bytes32 => bool) private _hashExists;
+    // contentHash => exists
+    mapping(bytes32 => bool) private hashExists;
 
-    constructor() ERC721("ALUAssetRegistry", "ALUAR") {}
+    event AssetRegistered(
+        uint256 tokenId,
+        string assetName,
+        bytes32 contentHash,
+        address registeredBy
+    );
 
-    /**
-     * @dev Register a new asset as an NFT
-     */
+    constructor() ERC721("ALU Asset Registry", "ALUAR") {}
+
     function registerAsset(
         string memory assetName,
         string memory fileType,
         bytes32 contentHash
-    ) external returns (uint256) {
-        require(!_hashExists[contentHash], "Asset with this hash already registered");
+    ) public returns (uint256) {
 
-        _tokenIdCounter += 1;
-        uint256 newTokenId = _tokenIdCounter;
+        require(!hashExists[contentHash], "Asset already registered.");
 
-        // Mint NFT to caller
+        _tokenIds += 1;
+        uint256 newTokenId = _tokenIds;
+
         _safeMint(msg.sender, newTokenId);
 
-        // Save asset metadata
-        _assetMetadata[newTokenId] = AssetMetadata({
+        assets[newTokenId] = AssetMetadata({
             assetName: assetName,
             fileType: fileType,
             contentHash: contentHash,
-            registrant: msg.sender,
+            registeredBy: msg.sender,
             timestamp: block.timestamp
         });
 
-        // Mark hash as used
-        _hashExists[contentHash] = true;
+        hashExists[contentHash] = true;
 
-        // Emit registration event
-        emit AssetRegistered(newTokenId, assetName, msg.sender);
+        emit AssetRegistered(newTokenId, assetName, contentHash, msg.sender);
 
         return newTokenId;
     }
 
-    /**
-     * @dev Verify logo integrity by comparing stored hash with supplied hash
-     */
-    function verifyLogoIntegrity(uint256 tokenId, bytes32 contentHash) external view returns (bool, string memory) {
-        require(_exists(tokenId), "Token does not exist");
+    function verifyLogoIntegrity(
+        uint256 tokenId,
+        bytes32 suppliedHash
+    ) public view returns (bool, string memory) {
 
-        if (_assetMetadata[tokenId].contentHash == contentHash) {
+        require(_ownerOf(tokenId) != address(0), "Token does not exist.");
+
+        bytes32 storedHash = assets[tokenId].contentHash;
+
+        if (storedHash == suppliedHash) {
             return (true, "Logo is authentic.");
         } else {
             return (false, "Warning: logo does not match.");
         }
     }
 
-    /**
-     * @dev Get the full asset metadata
-     */
-    function getAsset(uint256 tokenId) external view returns (AssetMetadata memory) {
-        require(_exists(tokenId), "Token does not exist");
-        return _assetMetadata[tokenId];
+    function getAsset(uint256 tokenId)
+        public
+        view
+        returns (AssetMetadata memory)
+    {
+        require(_ownerOf(tokenId) != address(0), "Token does not exist.");
+        return assets[tokenId];
     }
 }
